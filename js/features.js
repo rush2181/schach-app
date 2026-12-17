@@ -442,6 +442,7 @@ Eng.init();Ana.init();
 Book.load().then(()=>{if(G){G.report=gameReport(G);render()}}).catch(()=>{});
 {const last=Arch.all().find(r=>!r.imported&&r.result==='*'&&r.moves.length>0&&Date.now()-r.updated<3*864e5);
  if(last){try{Arch.open(last.id,true);toast('Letzte Partie fortgesetzt')}catch(e){newGame()}}else newGame()}
-setTab(store.tab||'game');
+setTab(store.tab||'game',true);
 Co.connect();
+F4.bind();if(store.view4)F4.open();
 window.__fr={startPos,legal,make,fen,parseFEN,parseMove,backRank,Arch,Pz,Ex,Co,St,Book,get G(){return G},get view(){return view},get ctx(){return ctx}};

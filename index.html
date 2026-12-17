@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Schach">
 <title>Bobby fisher GM</title>
-<meta name="claude:search" content="Eine Schach-App im Browser gegen die Engine Stockfish oder die fiktiven Bots Jakov (etwa Elo 1600) und Sergey (etwa Elo 1700), klassisch oder Fischer Random (Chess960), mit Drag & Drop, Premoves und Uhren. Mit Partieanalyse samt Bewertungsgraph und Genauigkeit, KI-Coach, mehreren fiktiven Kommentatoren, Taktikaufgaben, Eröffnungs-Explorer mit ECO-Codes und Repertoire, Partiearchiv mit PGN-Import und -Export sowie Statistik. Grünes App-Design mit illustrierten Porträts und Tab-Leiste unten auf dem Handy.">
+<meta name="claude:search" content="Eine Schach-App im Browser gegen die Engine Stockfish oder die fiktiven Bots Jakov (etwa Elo 1600) und Sergey (etwa Elo 1700), klassisch oder Fischer Random (Chess960), dazu 4-Spieler-Schach auf dem großen Kreuzbrett (jeder gegen jeden oder Teams, gegen Menschen oder Computer), mit Drag & Drop, Premoves und Uhren. Mit Partieanalyse samt Bewertungsgraph und Genauigkeit, KI-Coach, mehreren fiktiven Kommentatoren, Taktikaufgaben, Eröffnungs-Explorer mit ECO-Codes und Repertoire, Partiearchiv mit PGN-Import und -Export sowie Statistik. Grünes App-Design mit illustrierten Porträts und Tab-Leiste unten auf dem Handy.">
 <style>
 @font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:Inter;font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format("woff2")}
@@ -295,6 +295,45 @@ button.b.icon{width:44px;padding:0;display:grid;place-items:center;font-size:17p
   .modal .box{border-radius:20px 20px 0 0;max-height:92vh;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
 }
 @media(max-width:420px){.opps button .ava{width:52px;height:52px}.opps button small{font-size:11px}}
+
+/* ===== 4-Spieler-Schach ===== */
+body:not(.four) #fourView{display:none}
+body.four .app,body.four .tabs,body.four .morepop{display:none!important}
+body.four{padding-bottom:0}
+.f4top{display:flex;align-items:center;gap:10px;margin:14px 0 10px}.f4top h2{margin:0;flex:1}
+.f4wrap{display:grid;grid-template-columns:minmax(0,auto) minmax(300px,380px);gap:clamp(14px,2vw,28px);align-items:start}
+.f4board{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));width:min(92vw,calc(100vh - 150px),780px);aspect-ratio:1;touch-action:none;user-select:none;-webkit-user-select:none}
+.f4c{display:block}
+.f4s{position:relative;border:0;padding:0;margin:0;background:var(--lt);cursor:pointer;-webkit-touch-callout:none}
+.f4s.d{background:var(--dk)}
+.f4s.last::before,.f4s.sel::before,.f4s.chk::before{content:"";position:absolute;inset:0}
+.f4s.last::before{background:var(--last)}.f4s.sel::before{background:var(--sel)}
+.f4s.chk::before{background:radial-gradient(circle,rgba(220,30,30,.95) 0,rgba(220,30,30,.45) 45%,transparent 72%)}
+.f4s.mv::after{content:"";position:absolute;inset:36%;border-radius:50%;background:rgba(20,30,20,.35);z-index:2}
+.f4s.cap::after{content:"";position:absolute;inset:4%;border-radius:50%;border:3px solid rgba(20,30,20,.4);z-index:2}
+.f4s:focus-visible{outline:3px solid var(--acc);outline-offset:-3px;z-index:3}
+.f4p{position:absolute;inset:3%;background-size:contain;background-repeat:no-repeat;background-position:center;pointer-events:none;z-index:1;display:block}
+.f4p.dead{opacity:.75}
+.f4drag{position:fixed;left:0;top:0;z-index:60;pointer-events:none;inset:auto;filter:drop-shadow(0 6px 8px rgba(0,0,0,.35))}
+.f4status::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--pc,transparent);margin-right:10px;vertical-align:1px}
+.f4players{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.f4pl{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;border-left:6px solid var(--pc);background:var(--card2)}
+.f4pl.on{box-shadow:0 0 0 2px var(--pc)}
+.f4pl.out{opacity:.5}
+.f4pl .ava.sm{width:32px;height:32px}
+.f4dot{width:32px;height:32px;border-radius:50%;background:var(--pc);flex:none}
+.f4n{min-width:0}.f4n b{display:block}.f4n small{color:var(--mute);font-size:12.5px}
+.f4st{margin-left:auto;font-size:13px;color:var(--mute);text-align:right}
+.f4pl.on .f4st{color:var(--ink);font-weight:600}
+.f4log{display:flex;flex-wrap:wrap;gap:4px;max-height:220px;overflow-y:auto;font-variant-numeric:tabular-nums}
+.f4log span{font-size:13px;padding:2px 7px;border-left:4px solid var(--pc);background:var(--card2);border-radius:5px;white-space:nowrap}
+.f4seats{display:flex;flex-direction:column;gap:6px}
+.f4seat{display:flex;align-items:center;gap:10px}
+.f4seat .f4dot{width:22px;height:22px}
+.f4seat>b{width:52px}
+.f4seat .seg{flex:1}
+.f4rl{padding-left:20px;margin:0 0 12px}.f4rl li{margin-bottom:6px}
+@media(max-width:960px){.f4wrap{grid-template-columns:minmax(0,1fr)}.f4board{width:calc(100vw - 20px)}.f4players{grid-template-columns:repeat(2,minmax(0,1fr))}.f4pl{padding:6px 8px;gap:8px}.f4pl .ava.sm,.f4dot{width:26px;height:26px}.f4st{font-size:12px}}
 </style>
 </head>
 <body data-board="green" data-pieces="cburnett">
@@ -365,11 +404,33 @@ button.b.icon{width:44px;padding:0;display:grid;place-items:center;font-size:17p
   <div class="panel" id="tab-set"><div id="setBody"></div></div>
  </section>
 </div>
-<div class="note"><details><summary>Quellen und Lizenzen</summary><p>Engine: <a href="https://stockfishchess.org">Stockfish</a> (GPL, stockfish.js 10). Figuren: cburnett, CC BY-SA 3.0. Eröffnungsnamen: ECO-Klassifikation aus der Datei „eco.pgn“ des Programms extract (Ewart Shaw, Franz Hemmer u. a.). Taktikaufgaben: aus Stockfish-Partien erzeugt und mit Stockfish geprüft. Alle Kommentatoren sind fiktiv.</p></details></div>
+<section id="fourView" aria-label="4-Spieler-Schach">
+ <div class="f4top"><button class="b" id="f4back">← 2 Spieler</button><h2>4-Spieler-Schach</h2><button class="b icon" id="f4rules" aria-label="Regeln">?</button></div>
+ <div class="f4wrap">
+  <div class="f4col"><div id="f4board" class="f4board" role="grid" aria-label="4-Spieler-Brett"></div></div>
+  <div class="f4side">
+   <div class="sec"><p class="status f4status" id="f4status"></p><p class="sub" id="f4msg"></p>
+    <div class="actions" style="margin-bottom:0"><button class="b p" id="f4new">Neue Partie</button><button class="b" id="f4undo">Zug zurück</button><button class="b" id="f4resign">Aufgeben</button></div></div>
+   <div class="sec"><div class="f4players" id="f4players"></div></div>
+   <div class="sec"><div class="sec-h"><h2>Züge</h2><small>a1 = unten links bei Rot</small></div><div class="f4log" id="f4log"></div></div>
+  </div>
+ </div>
+</section>
+<div class="note"><details><summary>Quellen und Lizenzen</summary><p>Engine: <a href="https://stockfishchess.org">Stockfish</a> (GPL, stockfish.js 10). Figuren: cburnett, CC BY-SA 3.0. Eröffnungsnamen: ECO-Klassifikation aus der Datei „eco.pgn“ des Programms extract (Ewart Shaw, Franz Hemmer u. a.). Taktikaufgaben: aus Stockfish-Partien erzeugt und mit Stockfish geprüft. Alle Kommentatoren und Bots sind fiktiv. 4-Spieler-Schach: eigene Umsetzung mit eigener KI, Regeln orientiert an verbreiteten Varianten.</p></details></div>
 </div></div>
 
 <div class="modal" id="newDlg" role="dialog" aria-modal="true" aria-labelledby="newDlgT"><div class="box newbox">
  <div class="sec-h"><h2 id="newDlgT">Neue Partie</h2><button class="b icon" id="newClose" aria-label="Schließen">✕</button></div>
+ <div class="seg" id="playersSeg" role="group" aria-label="Spielerzahl" style="margin-bottom:14px"><button data-v="2">2 Spieler</button><button data-v="4">4 Spieler</button></div>
+ <div id="fourSetup" hidden>
+  <span class="l">Plätze</span>
+  <div class="f4seats" id="f4seats"></div>
+  <div class="setup-grid" style="margin-top:12px">
+   <div class="field"><span class="l">Modus</span><div class="seg" id="f4teamSeg" role="group" aria-label="Modus"><button data-v="f">Jeder gegen jeden</button><button data-v="t">Teams</button></div></div>
+   <div class="field"><span class="l">Computer-Stärke</span><div class="seg" id="f4lvlSeg" role="group" aria-label="Computer-Stärke"><button data-v="1">Leicht</button><button data-v="2">Mittel</button><button data-v="3">Stark</button></div></div>
+  </div>
+  <p class="hint" style="margin:10px 0 0">Großes Kreuzbrett mit 14×14 Feldern. Mehrere Menschen spielen abwechselnd am selben Gerät. Die Computer nutzen eine eigene KI. Die Stärke hängt von der Stufe ab, nicht von einer Elo-Zahl.</p>
+ </div>
    <div id="setupBox">
     
     <span class="l">Gegner</span>
@@ -408,6 +469,8 @@ button.b.icon{width:44px;padding:0;display:grid;place-items:center;font-size:17p
 <script src="js/engine.js"></script>
 <script src="js/analysis.js"></script>
 <script src="js/personas.js"></script>
+<script src="js/fourpieces.js"></script>
+<script src="js/four.js"></script>
 <script src="js/app.js"></script>
 <script src="js/features.js"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>

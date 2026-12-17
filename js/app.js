@@ -497,6 +497,7 @@ document.addEventListener('keydown',e=>{
   if(e.target.closest('input,textarea,select')||e.metaKey||e.ctrlKey||e.altKey)return;
   if($('modal').classList.contains('on')){if(e.key==='Escape')closeModal();return}
   if($('newDlg').classList.contains('on')){if(e.key==='Escape')closeNew();return}
+  if(document.body.classList.contains('four')){if(e.key==='n')openNew();else if(e.key==='?')$('f4rules').click();return}
   const k=e.key;
   if(k==='ArrowLeft'){go('-');e.preventDefault()}else if(k==='ArrowRight'){go('+');e.preventDefault()}
   else if(k==='Home'){go('0');e.preventDefault()}else if(k==='End'){if(preview)endPreview();else go('e');e.preventDefault()}
@@ -511,6 +512,11 @@ function showKeys(){modal('<h2>Tastenkürzel</h2><table><tbody>'+KEYS.map(k=>'<t
 /* ---------- Partie-Einstellungen ---------- */
 function syncControls(){
   document.querySelectorAll('#oppSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.o===store.opp));
+  const four=store.players==4;$('fourSetup').hidden=!four;$('setupBox').hidden=four;
+  document.querySelectorAll('#playersSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==String(store.players||2)));
+  const seats=Object.assign({r:'h',b:'c',y:'c',g:'c'},store.f4seats||{});document.querySelectorAll('#f4seats [data-seat]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===seats[g.dataset.seat])));
+  document.querySelectorAll('#f4teamSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(store.f4teams||'f')));
+  document.querySelectorAll('#f4lvlSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===String(store.f4level||2)));
   const bot=BOTS[store.opp];$('lvlWrap').style.display=bot?'none':'';$('botNote').textContent=bot?bot.note:'';
   $('lvl').value=store.level;$('lvlTxt').textContent=store.level+' · '+LEVELS[store.level-1].n;
   document.querySelectorAll('#modeSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===store.mode));
@@ -526,7 +532,12 @@ segSet('modeSeg','m','mode');segSet('oppSeg','o','opp');segSet('tcSeg','tc','tc'
 /* ---------- Fenster „Neue Partie“ ---------- */
 function openNew(){syncControls();$('newDlg').classList.add('on');const b=$('startBtn');setTimeout(()=>b.focus(),30)}
 function closeNew(){$('newDlg').classList.remove('on')}
-function startNew(){closeNew();setCtx('game');setTab('game');newGame()}
+function startNew(){closeNew();if(store.players==4){document.body.classList.add('four');store.view4=1;save();F4.newGame(F4.opts());scrollTo({top:0});return}
+  if(document.body.classList.contains('four'))F4.close();setCtx('game');setTab('game');newGame()}
+// 4-Spieler-Einstellungen im Fenster „Neue Partie“
+$('f4seats').innerHTML=F4.ORDER.map(c=>'<div class="f4seat"><span class="f4dot" style="--pc:'+F4.HEX[c]+'"></span><b>'+F4.NAME[c]+'</b><div class="seg" data-seat="'+c+'" role="group" aria-label="Platz '+F4.NAME[c]+'"><button data-v="h">Mensch</button><button data-v="c">Computer ('+F4.BOTS[c].name+')</button></div></div>').join('');
+$('f4seats').addEventListener('click',e=>{const b=e.target.closest('button'),g=e.target.closest('[data-seat]');if(!b||!g)return;store.f4seats=Object.assign({r:'h',b:'c',y:'c',g:'c'},store.f4seats||{});store.f4seats[g.dataset.seat]=b.dataset.v;save();syncControls()});
+segSet('playersSeg','v','players');segSet('f4teamSeg','v','f4teams');segSet('f4lvlSeg','v','f4level');
 $('newBtn').addEventListener('click',openNew);
 $('newBtnTop').addEventListener('click',openNew);
 $('startBtn').addEventListener('click',startNew);
