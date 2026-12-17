@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#5b3a22">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Schach">
+<title>Bobby fisher GM</title>
+<meta name="claude:search" content="Eine Schach-App im Browser gegen die Engine Stockfish, klassisch oder Fischer Random (Chess960). Mit Partieanalyse samt Bewertungsgraph und Genauigkeit, KI-Coach, mehreren fiktiven Kommentatoren, Taktikaufgaben, Eröffnungs-Explorer mit ECO-Codes und Repertoire, Partiearchiv mit PGN-Import und -Export sowie Statistik. Holzbrett mit wählbaren Themen.">
+<style>
+@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"DM Serif Display";font-weight:400;font-display:swap;src:url(fonts/dm-serif-display-latin-400-normal.woff2) format("woff2")}
+</style>
+<link rel="stylesheet" href="vendor/chessground.cburnett.css">
+<style>
+/* VOICE: ruhig und konzentriert wie ein Turniersaal; das Brett steht im Mittelpunkt.
+   IDEA: ein Turnierbrett aus Nussbaum mit Partieformular und Analysebogen daneben.
+   PICTURE: das spielbare Brett selbst, groß, mit Bewertungsbalken und Bewertungskurve darunter.
+   COLOUR and TYPE: Weiß bzw. tiefes Braunschwarz, Nussbaumholz, Ochsenblutrot als Akzent; DM Serif Display + Inter.
+   LAYOUT: Brett links, Register mit Bögen rechts; unter 960px gestapelt: Titel, Brett, Register. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15120f);--ink:light-dark(#171411,#f1ece5);--mute:light-dark(#6c645b,#a99f93);--line:light-dark(#e6dfd5,#2e2822);--card:light-dark(#faf8f5,#1d1915);--acc:light-dark(#9e2229,#d9545b);--ok:light-dark(#3f7d32,#7cc06a);--lt:#ecd8b6;--dk:#ad7a4f;--fr1:#5b3a22;--fr2:#3b2414;--sel:rgba(158,34,41,.45);--last:rgba(214,170,60,.45)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body[data-board=green]{--lt:#eeeed2;--dk:#769656;--fr1:#4a5a3a;--fr2:#2c3622}
+body[data-board=blue]{--lt:#dee3e6;--dk:#8ca2ad;--fr1:#4c5d68;--fr2:#2b3740}
+body[data-board=slate]{--lt:#e4e4e2;--dk:#9b9a96;--fr1:#55534f;--fr2:#2f2e2b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(16px,2.6vw,36px) max(3vw,12px)}
+.wrap{max-width:1300px;margin:0 auto}
+h1{font:400 clamp(30px,4vw,44px)/1.05 "DM Serif Display",Georgia,serif;margin:0 0 4px;text-wrap:balance}
+h2{font:400 22px/1.2 "DM Serif Display",Georgia,serif;margin:18px 0 8px}h2:first-child{margin-top:0}
+h3{font-size:14px;font-weight:600;margin:14px 0 6px}
+.lead{color:var(--mute);margin:0;max-width:80ch;font-size:15px}
+.app{display:grid;grid-template-columns:minmax(0,auto) minmax(320px,440px);gap:clamp(16px,2.4vw,36px);align-items:start;margin-top:18px}
+.boardcol{display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.ctxbar{display:none;align-items:center;gap:10px;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px}
+.ctxbar.on{display:flex}
+.boardbox{display:flex;gap:10px;align-items:stretch}
+.evalbar{width:14px;border-radius:7px;background:#2a2420;position:relative;overflow:hidden;flex:none;border:1px solid var(--line)}
+.evalbar i{position:absolute;left:0;right:0;bottom:0;background:#f4efe8;transition:height .4s}
+.evalbar.flip i{top:0;bottom:auto}
+body.noeval .evalbar{display:none}
+.boardframe{padding:clamp(6px,1.1vw,12px);background:linear-gradient(145deg,var(--fr1),var(--fr2));border-radius:10px;box-shadow:0 18px 40px -18px rgba(40,20,5,.6),inset 0 1px 0 rgba(255,255,255,.18)}
+#board{position:relative;display:grid;grid-template-columns:repeat(8,1fr);width:min(88vw,calc(100vh - 230px),620px);min-width:260px;aspect-ratio:1;border-radius:3px;overflow:hidden;user-select:none;touch-action:none}
+.sq{position:relative;border:0;padding:0;margin:0;cursor:pointer;-webkit-touch-callout:none;background:var(--lt);font:inherit}
+.sq.d{background:var(--dk)}
+.sq.last::before,.sq.sel::before,.sq.hint::before,.sq.chk::before{content:"";position:absolute;inset:0}
+.sq.last::before{background:var(--last)}.sq.sel::before{background:var(--sel)}
+.sq.hint::before{background:rgba(31,166,160,.55)}
+.sq.chk::before{background:radial-gradient(circle,rgba(220,30,30,.9) 0,rgba(220,30,30,.4) 45%,transparent 72%)}
+.sq.mv::after{content:"";position:absolute;inset:36%;border-radius:50%;background:rgba(40,25,10,.35);z-index:2}
+.sq.cap::after{content:"";position:absolute;inset:4%;border-radius:50%;border:5px solid rgba(40,25,10,.35);z-index:2}
+body.nodots .sq.mv::after,body.nodots .sq.cap::after{display:none}
+.sq:focus-visible{outline:3px solid var(--acc);outline-offset:-3px;z-index:3}
+.cg-wrap piece{position:absolute;inset:0;background-size:cover;pointer-events:none;z-index:1;will-change:transform}
+body[data-pieces=glyph] .cg-wrap piece{background:none!important;display:grid;place-items:center;font:calc(var(--sqz,60px)*.78)/1 "DejaVu Sans","Segoe UI Symbol","Noto Sans Symbols 2",serif}
+body[data-pieces=glyph] .cg-wrap piece.black{color:#1b1410}
+body[data-pieces=glyph] .cg-wrap piece.white{color:#fbf7f0;text-shadow:0 0 1px #1b1410,0 0 1px #1b1410,1px 1px 0 #1b1410,-1px -1px 0 #1b1410,1px -1px 0 #1b1410,-1px 1px 0 #1b1410}
+.co{position:absolute;font-size:11px;font-weight:600;line-height:1;z-index:1;pointer-events:none;color:var(--dk)}
+.sq.d .co{color:var(--lt)}.co.f{right:3px;bottom:3px}.co.r{left:3px;top:3px}
+body.nocoords .co{display:none}
+.sq.pre::before{content:"";position:absolute;inset:0;background:rgba(20,30,85,.45)}
+.sq.over::before{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 4px rgba(255,255,255,.75)}
+.cg-wrap piece.ghost{opacity:.3}
+#board.dragging,#board.dragging .sq{cursor:grabbing}
+.dragpc{position:fixed;left:0;top:0;z-index:60;pointer-events:none;will-change:transform}
+.dragpc piece{transform:scale(1.08);filter:drop-shadow(0 6px 8px rgba(0,0,0,.35))}
+.pl{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 clamp(6px,1.1vw,12px) 0 calc(24px + clamp(6px,1.1vw,12px));font-size:14px}
+body.noeval .pl{padding-left:clamp(6px,1.1vw,12px)}
+.pl:empty{display:none}
+.pl .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl .nm small{font-weight:400;color:var(--mute)}
+.pl .caps{display:flex;align-items:center;flex-wrap:wrap;--sqz:20px;min-width:0}
+.pl .caps piece{position:relative;display:inline-block;inset:auto;width:20px;height:20px;margin-right:-6px;opacity:.85}
+.pl .caps b{margin-left:10px;font-size:13px;color:var(--mute);font-weight:600}
+.pl .clk{margin-left:auto;font:600 20px/1 "Inter",sans-serif;font-variant-numeric:tabular-nums;padding:7px 12px;border-radius:8px;background:var(--card);border:1px solid var(--line);min-width:84px;text-align:right}
+.pl .clk.run{background:var(--ink);color:var(--bg)}
+.pl .clk.low{background:#c0392b;color:#fff;border-color:#c0392b}
+#arrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+.promo{position:absolute;inset:0;display:none;place-items:center;background:rgba(20,12,6,.55);z-index:6}
+.promo.on{display:grid}
+.promo div{display:flex;gap:6px;background:var(--bg);padding:8px;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.promo button{width:clamp(52px,9vw,72px);aspect-ratio:1;position:relative;border:1px solid var(--line);border-radius:8px;background:var(--lt);cursor:pointer}
+.nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.nav .pos{color:var(--mute);font-size:14px;margin-left:auto;font-variant-numeric:tabular-nums}
+.fig{position:relative;min-height:120px;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig.tall{min-height:180px}
+.side{min-width:0}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs button{border:0;background:none;color:var(--mute);font:500 14px Inter,sans-serif;padding:6px 4px;min-height:40px;cursor:pointer;border-radius:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{color:#fff;background:var(--acc)}
+.tabs button:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+.panel{display:none}.panel.on{display:block}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+.status{font:400 26px/1.15 "DM Serif Display",Georgia,serif;margin:0 0 4px}
+.sub{color:var(--mute);font-size:14px;margin:0 0 12px;min-height:1.5em}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:center}
+label.l{display:block;font-size:13px;color:var(--mute);margin-bottom:4px;font-weight:500}
+button.b,select,input,textarea{font:500 16px Inter,system-ui,sans-serif;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px}
+textarea{padding:10px 12px;width:100%;min-height:90px;resize:vertical;font-weight:400;line-height:1.45}
+input[type=text],input[type=search]{width:100%}
+button.b{cursor:pointer}button.b:hover{border-color:var(--mute)}
+button.b.p{background:var(--acc);border-color:var(--acc);color:#fff}
+button.b.s{min-height:36px;padding:0 10px;font-size:14px}
+button.b:disabled{opacity:.45;cursor:default}
+button.b:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input[type=number]{width:96px}
+input[type=range]{width:100%;padding:0;border:0;background:none;accent-color:var(--acc)}
+input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--acc)}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{flex:1;border:0;background:var(--bg);color:var(--ink);font:500 15px Inter,sans-serif;min-height:44px;cursor:pointer;padding:0 12px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-bottom:12px}
+.moves{max-height:240px;overflow-y:auto;border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-variant-numeric:tabular-nums}
+.moves ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:2.6em 1fr 1fr;row-gap:2px}
+.moves li{display:contents}.moves span{padding:2px 4px;white-space:nowrap}.moves .n{color:var(--mute)}
+.moves .m{cursor:pointer;border-radius:4px}.moves .m:hover{background:var(--line)}
+.moves .cur{background:var(--last)}
+.moves sup{font-weight:700;margin-left:2px}
+.empty{color:var(--mute);font-size:14px}
+.setup{font-family:"DM Serif Display",Georgia,serif;font-size:19px;letter-spacing:.06em}
+.gm{display:flex;gap:12px;align-items:flex-start;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 12px}
+.ava{flex:none;width:48px;height:48px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4a3426,#1d130c);color:#ecd8b6;display:grid;place-items:center;font:400 19px "DM Serif Display",Georgia,serif;box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+.gm b{font-weight:600}.who{display:block;font-size:13px;color:var(--mute);line-height:1.3;margin-bottom:6px}
+.talk p{margin:0 0 6px;font-size:14px;color:var(--mute)}.talk p:first-child{font:400 19px/1.3 "DM Serif Display",Georgia,serif;color:var(--ink)}
+.talk .mv{font:600 12px Inter,sans-serif;color:var(--acc);display:block;margin-bottom:1px}
+.talk p:not(:first-child) .mv{color:var(--mute)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px}
+.kpi{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpi b{display:block;font:400 clamp(24px,3vw,30px)/1.1 "DM Serif Display",Georgia,serif;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:1px 7px;border-radius:999px;color:#fff;white-space:nowrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:baseline}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.item .t{font-weight:600}.item .m2{color:var(--mute);font-size:13px}
+.item .row{margin:8px 0 0}
+.clk{cursor:pointer}.clk:hover{border-color:var(--mute)}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.line{font-variant-numeric:tabular-nums;line-height:1.7}
+.line span{cursor:pointer;border-radius:4px;padding:0 2px}.line span:hover{background:var(--line)}
+.chat{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow-y:auto;margin-bottom:10px}
+.msg{padding:10px 12px;border-radius:12px;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.u{background:var(--ink);color:var(--bg);align-self:flex-end;max-width:85%}
+.msg.a{background:var(--bg);border:1px solid var(--line);max-width:95%}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chips button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;font:500 14px Inter,sans-serif;padding:0 12px;min-height:36px;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatch{width:64px;height:44px;border-radius:8px;border:2px solid var(--line);cursor:pointer;background:linear-gradient(135deg,var(--a) 50%,var(--b) 50%)}
+.swatch[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.toggle{display:flex;align-items:center;gap:10px;min-height:40px}
+.persona{display:flex;gap:10px;align-items:center;text-align:left;width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 10px;cursor:pointer;font:inherit}
+.persona[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.persona .ava{width:38px;height:38px;font-size:15px}
+.persona small{display:block;color:var(--mute);font-size:13px;line-height:1.3}
+.modal{position:fixed;inset:0;background:rgba(10,6,3,.55);display:none;place-items:center;z-index:50;padding:16px}
+.modal.on{display:grid}
+.modal .box{background:var(--bg);color:var(--ink);border-radius:14px;padding:18px;width:min(560px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+kbd{font:600 12px Inter,sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:var(--card)}
+.note{font-size:13px;color:var(--mute);margin-top:18px}.note a{color:inherit}
+.scroll{overflow-x:auto}
+@media(max-width:960px){.app{grid-template-columns:minmax(0,1fr)}#board{width:min(calc(100vw - 70px),620px)}.boardbox{justify-content:center}}
+@media(max-width:600px){table{font-size:13px}.band{padding-inline:10px}.tabs button{font-size:12.5px;padding:6px 2px}}
+@media(prefers-reduced-motion:reduce){.evalbar i{transition:none}}
+
+/* ---- Übersicht-Überarbeitung ---- */
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:6px}
+.top .lead{max-width:60ch}
+.tabs{position:sticky;top:0;z-index:20;background:var(--bg);padding:6px 0 8px;margin:0 0 14px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;border-bottom:1px solid var(--line)}
+.tabs button{display:flex;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:6px 6px;min-height:44px;font:500 13.5px Inter,sans-serif;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabs button:hover{border-color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+.sec>h2:first-child{margin-top:0}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 10px}
+.sec-h h2{margin:0}
+.sec-h small{color:var(--mute);font-size:13px}
+.setup-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:end}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field .l{margin:0}
+.field .hint{font-size:12px;color:var(--mute);margin:0}
+.field .row{margin:0;flex-wrap:nowrap}
+.setup-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.setup-foot .lvl{flex:1 1 220px;min-width:0}
+.setup-foot .lvl label{margin:0}
+.setup-foot .lvl .l{display:flex;justify-content:space-between;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;border-radius:999px;padding:3px 10px;background:var(--line);color:var(--ink);white-space:nowrap}
+.pill.me{background:var(--acc);color:#fff}
+.status-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.status-row .status{margin:0}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.gm{background:var(--card)}
+.note details summary{cursor:pointer;color:var(--mute)}
+.sheet,.sec{scroll-margin-top:70px}
+.kpis .kpi{background:var(--card)}
+@media(max-width:960px){.tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:600px){.tabs{grid-template-columns:repeat(4,minmax(0,1fr))}.tabs button{font-size:13px;padding:6px 4px}}
+</style>
+</head>
+<body data-board="walnut" data-pieces="cburnett">
+<div class="band"><div class="wrap">
+<header class="top">
+ <div>
+  <h1>Schach gegen Stockfish</h1>
+  <p class="lead">Klassisch oder Fischer Random gegen Stockfish. Figuren ziehen oder anklicken – auch vorab, während Stockfish denkt (Premove). Rochade: König auf den Turm. <kbd>?</kbd> zeigt die Tastenkürzel.</p>
+ </div>
+ <div class="row" style="margin:0"><button class="b p" id="newBtnTop" aria-label="Neue Partie starten">+ Neue Partie</button><button class="b" id="helpBtn" aria-label="Tastenkürzel anzeigen">Tasten <kbd>?</kbd></button></div>
+</header>
+<div class="app">
+ <section class="boardcol">
+  <div class="ctxbar" id="ctxbar"><span id="ctxTxt"></span><button class="b s" id="ctxBack">Zur Partie</button></div>
+  <div class="pl" id="plTop"></div>
+  <div class="boardbox">
+   <div class="evalbar" id="evalbar" title="Bewertung"><i id="evalfill" style="height:50%"></i></div>
+   <div class="boardframe"><div id="board" class="cg-wrap" role="grid" aria-label="Schachbrett">
+    <svg id="arrows" aria-hidden="true"></svg>
+    <div class="promo" id="promo"><div id="promoBox"></div></div>
+   </div></div>
+  </div>
+  <div class="pl" id="plBot"></div>
+  <div class="nav" id="nav">
+   <button class="b s" id="navStart" aria-label="Zum Anfang">⏮</button>
+   <button class="b s" id="navPrev" aria-label="Zug zurück ansehen">◀</button>
+   <button class="b s" id="navNext" aria-label="Zug vor ansehen">▶</button>
+   <button class="b s" id="navEnd" aria-label="Zum aktuellen Zug">⏭</button>
+   <button class="b s" id="flipBtn">Brett drehen</button>
+   <span class="pos" id="navPos"></span>
+  </div>
+  <div class="fig" id="graphFig" title="Bewertungsverlauf – klicken, um zu springen"><svg id="graph"></svg></div>
+ </section>
+
+ <section class="side">
+  <nav class="tabs" role="tablist" id="tabs" aria-label="Bereiche">
+   <button role="tab" data-t="game">Spiel</button><button role="tab" data-t="analysis">Analyse</button><button role="tab" data-t="coach">Coach</button><button role="tab" data-t="train">Training</button><button role="tab" data-t="open">Eröffnungen</button><button role="tab" data-t="arch">Archiv</button><button role="tab" data-t="stats">Statistik</button><button role="tab" data-t="set">Optionen</button>
+  </nav>
+
+  <div class="panel" id="tab-game">
+   <div class="sec">
+    <div class="status-row">
+     <p class="status" id="status">Stockfish wird geladen…</p>
+    </div>
+    <p class="sub" id="sub"></p>
+    <div class="actions">
+     <button class="b p" id="newBtn">Neue Partie</button>
+     <button class="b" id="undoBtn">Zug zurück</button>
+     <button class="b" id="resignBtn">Aufgeben</button>
+    </div>
+   </div>
+
+   <div class="sec" id="setupBox">
+    <div class="sec-h"><h2>Nächste Partie</h2><small>wirkt ab dem nächsten „Neue Partie“</small></div>
+    <div class="setup-grid">
+     <div class="field"><span class="l">Variante</span>
+      <div class="seg" id="modeSeg" role="group" aria-label="Variante"><button data-m="c">Klassisch</button><button data-m="960">Fischer Random</button></div></div>
+     <div class="field" id="posWrap"><label class="l" for="posIn">Startposition (0–959)</label>
+      <div class="row"><input type="number" id="posIn" min="0" max="959" inputmode="numeric" placeholder="zufällig"><button class="b" id="diceBtn">Zufall</button></div>
+      <p class="hint">Nr. 518 ist die normale Grundstellung.</p></div>
+     <div class="field"><span class="l">Deine Farbe</span>
+      <div class="seg" id="colorSeg" role="group" aria-label="Deine Farbe"><button data-c="w">Weiß</button><button data-c="b">Schwarz</button><button data-c="r">Zufall</button></div></div>
+     <div class="field" style="grid-column:1/-1"><span class="l">Bedenkzeit (Minuten + Sekunden pro Zug)</span>
+      <div class="seg" id="tcSeg" role="group" aria-label="Bedenkzeit"><button data-tc="0">Ohne</button><button data-tc="3+2">3+2</button><button data-tc="5+3">5+3</button><button data-tc="10+5">10+5</button><button data-tc="15+10">15+10</button></div></div>
+    </div>
+    <div class="setup-foot">
+     <div class="lvl"><label class="l" for="lvl"><span>Stärke von Stockfish</span><b id="lvlTxt"></b></label>
+      <input type="range" id="lvl" min="1" max="8" step="1"></div>
+    </div>
+   </div>
+
+   <div class="sec">
+    <div class="sec-h"><h2>Kommentator</h2><small>wählbar unter Optionen</small></div>
+    <div class="gm" aria-live="polite"><div class="ava" id="gmAva" aria-hidden="true">GM</div><div style="flex:1"><b id="gmName">Der Großmeister</b><span class="who" id="gmNote"></span><div class="talk" id="talk"></div></div></div>
+   </div>
+
+   <div class="sec">
+    <div class="sec-h"><h2>Zugliste</h2><small>Klick auf einen Zug springt dorthin</small></div>
+    <div class="moves" id="moves"></div>
+    <div id="annot" style="margin-top:10px"></div>
+   </div>
+  </div>
+
+  <div class="panel" id="tab-analysis"><div id="anaBody"></div></div>
+  <div class="panel" id="tab-coach"><div id="coachBody"></div></div>
+  <div class="panel" id="tab-train"><div id="trainBody"></div></div>
+  <div class="panel" id="tab-open"><div id="openBody"></div></div>
+  <div class="panel" id="tab-arch"><div id="archBody"></div></div>
+  <div class="panel" id="tab-stats"><div id="statsBody"></div></div>
+  <div class="panel" id="tab-set"><div id="setBody"></div></div>
+ </section>
+</div>
+<div class="note"><details><summary>Quellen und Lizenzen</summary><p>Engine: <a href="https://stockfishchess.org">Stockfish</a> (GPL, stockfish.js 10). Figuren: cburnett, CC BY-SA 3.0. Eröffnungsnamen: ECO-Klassifikation aus der Datei „eco.pgn“ des Programms extract (Ewart Shaw, Franz Hemmer u. a.). Taktikaufgaben: aus Stockfish-Partien erzeugt und mit Stockfish geprüft. Alle Kommentatoren sind fiktiv.</p></details></div>
+</div></div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="box" id="modalBox"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>window.SF_LOCAL="vendor/stockfish.js"</script>
+<script src="js/rules.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/analysis.js"></script>
+<script src="js/personas.js"></script>
+<script src="js/app.js"></script>
+<script src="js/features.js"></script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body>
+</html>
