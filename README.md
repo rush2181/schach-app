@@ -1,6 +1,6 @@
 # Schach gegen Stockfish
 
-Schach-App für den Browser und das Handy: klassisch oder Fischer Random (Chess960) gegen die Engine Stockfish.
+Schach-App für den Browser und das Handy: klassisch oder Fischer Random (Chess960) gegen Stockfish oder die Bots Jakov (etwa Elo 1600) und Sergey (etwa Elo 1700).
 Läuft offline, nachdem sie einmal geöffnet wurde.
 
 **Aufs Handy holen:** die GitHub-Pages-Adresse öffnen, dann

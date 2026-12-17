@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Schach">
 <title>Bobby fisher GM</title>
-<meta name="claude:search" content="Eine Schach-App im Browser gegen die Engine Stockfish, klassisch oder Fischer Random (Chess960). Mit Partieanalyse samt Bewertungsgraph und Genauigkeit, KI-Coach, mehreren fiktiven Kommentatoren, Taktikaufgaben, Eröffnungs-Explorer mit ECO-Codes und Repertoire, Partiearchiv mit PGN-Import und -Export sowie Statistik. Holzbrett mit wählbaren Themen.">
+<meta name="claude:search" content="Eine Schach-App im Browser gegen die Engine Stockfish oder die fiktiven Bots Jakov (etwa Elo 1600) und Sergey (etwa Elo 1700), klassisch oder Fischer Random (Chess960), mit Drag & Drop, Premoves und Uhren. Mit Partieanalyse samt Bewertungsgraph und Genauigkeit, KI-Coach, mehreren fiktiven Kommentatoren, Taktikaufgaben, Eröffnungs-Explorer mit ECO-Codes und Repertoire, Partiearchiv mit PGN-Import und -Export sowie Statistik. Grünes App-Design mit illustrierten Porträts und Tab-Leiste unten auf dem Handy.">
 <style>
 @font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:Inter;font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format("woff2")}
@@ -27,7 +27,7 @@
    LAYOUT: Brett links, Register mit Bögen rechts; unter 960px gestapelt: Titel, Brett, Register. */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#15120f);--ink:light-dark(#171411,#f1ece5);--mute:light-dark(#6c645b,#a99f93);--line:light-dark(#e6dfd5,#2e2822);--card:light-dark(#faf8f5,#1d1915);--acc:light-dark(#9e2229,#d9545b);--ok:light-dark(#3f7d32,#7cc06a);--lt:#ecd8b6;--dk:#ad7a4f;--fr1:#5b3a22;--fr2:#3b2414;--sel:rgba(158,34,41,.45);--last:rgba(214,170,60,.45)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-body[data-board=green]{--lt:#eeeed2;--dk:#769656;--fr1:#4a5a3a;--fr2:#2c3622}
+body[data-board=green]{--lt:#eeeed2;--dk:#769656;--fr1:#2b3a2e;--fr2:#151d17}
 body[data-board=blue]{--lt:#dee3e6;--dk:#8ca2ad;--fr1:#4c5d68;--fr2:#2b3740}
 body[data-board=slate]{--lt:#e4e4e2;--dk:#9b9a96;--fr1:#55534f;--fr2:#2f2e2b}
 *{box-sizing:border-box;min-width:0}
@@ -212,16 +212,96 @@ kbd{font:600 12px Inter,sans-serif;border:1px solid var(--line);border-bottom-wi
 .kpis .kpi{background:var(--card)}
 @media(max-width:960px){.tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:600px){.tabs{grid-template-columns:repeat(4,minmax(0,1fr))}.tabs button{font-size:13px;padding:6px 4px}}
+
+/* ===== Design v3: Schachclub-Grün, klare App-Struktur ===== */
+:root{--bg:light-dark(#eef1ec,#0f1312);--card:light-dark(#ffffff,#192019);--card2:light-dark(#f5f7f3,#141a17);--line:light-dark(#dbe2da,#28322c);--ink:light-dark(#111614,#edf2ee);--mute:light-dark(#5a6760,#93a29a);
+  --acc:light-dark(#1e8a4c,#40c074);--acc-ink:#fff;--hi:light-dark(#d9661f,#ff9a52);--sel:rgba(64,192,116,.5);--last:rgba(236,196,64,.5);--fr1:#1e2622;--fr2:#0d110f}
+body{background:var(--bg)}
+h1,h2,.status,.kpi b,.talk p:first-child,.setup{font-family:Inter,system-ui,sans-serif;letter-spacing:-.015em}
+h1{font-weight:800;font-size:clamp(26px,3vw,34px);margin:0}
+h2{font-weight:700;font-size:18px}
+.status{font-weight:700;font-size:22px}
+.kpi b{font-weight:700}
+.talk p:first-child{font-weight:500;font-size:16.5px;line-height:1.4}
+.talk .mv{color:var(--hi)}
+.top{align-items:center;margin-bottom:4px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:46px;height:46px;border-radius:12px;flex:none;background:var(--acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 45 45'%3E%3Cpath d='M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21' fill='%23fff' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M24 18c.4 2.9-5.6 7.4-8 9-3 2-2.8 4.3-5 4-1-.9 1.4-3 0-3-1 0 .2 1.2-1 2-1 0-4 1-4-4 0-2 6-12 6-12s1.9-1.9 2-3.5c-.7-1-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.8-2 2.5-3c1 0 1 3 1 3' fill='%23fff' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") center/78% no-repeat;box-shadow:0 6px 16px -6px rgba(30,138,76,.7)}
+.lead{font-size:14px;margin-top:2px}
+button.b{border-radius:10px;font-weight:600}
+button.b.p{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+button.b.p:hover{filter:brightness(1.06)}
+button.b.big{min-height:48px;padding:0 20px;font-size:16px}
+button.b.wide{width:100%}
+button.b.icon{width:44px;padding:0;display:grid;place-items:center;font-size:17px}
+.seg{border-radius:10px;background:var(--card2)}
+.seg button{background:transparent;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink)}
+.sec,.sheet{background:var(--card);border-color:var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.gm,.item,.kpi,.msg.a,.persona,.chips button{background:var(--card2)}
+.boardframe{background:linear-gradient(145deg,var(--fr1),var(--fr2));border-radius:12px;box-shadow:0 22px 50px -22px rgba(0,0,0,.65)}
+.fig{background:#17201b;border:0;border-radius:14px}
+.evalbar{border:0;background:#1a1f1c}
+.moves .cur{background:var(--acc);color:var(--acc-ink)}
+.toast{background:var(--ink);color:var(--bg);border-radius:12px}
+.modal{background:rgba(6,10,8,.6);backdrop-filter:blur(3px)}
+.modal .box{background:var(--card);border-radius:18px}
+.ava{overflow:hidden;background:var(--line);padding:0;box-shadow:none}
+.ava svg{display:block;width:100%;height:100%}
+.gm .ava{width:56px;height:56px}
+.ava.sm{width:28px;height:28px;flex:none;display:inline-block;border-radius:50%}
+.pl{gap:8px}
+/* Tabs (breit): eine klare Leiste mit Symbol und Text */
+.tabs{background:var(--bg);border:0;padding:6px 0 10px}
+.tabs button{flex-direction:column;gap:2px;min-height:56px;background:var(--card);border:1px solid var(--line);border-radius:12px;font-size:12.5px;font-weight:600;color:var(--mute)}
+.tabs button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.tabs .more{display:none}
+.morepop{display:none}
+/* Fenster „Neue Partie“ */
+.newbox{width:min(620px,100%)}
+.opps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 14px}
+.opps button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;border:2px solid var(--line);border-radius:14px;background:var(--card2);color:var(--ink);font:inherit;cursor:pointer;text-align:center}
+.opps button .ava{width:64px;height:64px;border-radius:50%;display:block}
+.opps button b{font-size:15px}
+.opps button small{font-size:12px;color:var(--mute);line-height:1.25}
+.opps button[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--card))}
+.opps button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#setupBox .setup-grid{margin-top:4px}
+#botNote{font-size:13px;color:var(--mute)}
+/* Handy: Tab-Leiste unten wie in einer App */
+@media(max-width:960px){
+  body{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+  .band{padding-top:12px}
+  .lead{display:none}
+  .logo{width:38px;height:38px;border-radius:10px}
+  h1{font-size:24px}
+  .top{flex-wrap:nowrap}
+  .top .b.big{min-height:44px;padding:0 14px;font-size:15px}
+  .tabs{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:40;margin:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 20px -12px rgba(0,0,0,.35)}
+  .tabs button{border:0;background:none;min-height:52px;font-size:11px;border-radius:10px}
+  .tabs button[aria-selected=true]{background:none;color:var(--acc)}
+  .tabs button[data-t=open],.tabs button[data-t=arch],.tabs button[data-t=stats],.tabs button[data-t=set]{display:none}
+  .tabs .more{display:flex}
+  .morepop{position:fixed;right:8px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:45;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;min-width:200px;box-shadow:0 14px 40px -10px rgba(0,0,0,.45)}
+  .morepop.on{display:flex}
+  .morepop button{display:flex;align-items:center;gap:12px;border:0;background:none;color:var(--ink);font:600 15px Inter,sans-serif;min-height:48px;padding:0 12px;border-radius:10px;cursor:pointer;text-align:left}
+  .morepop button:hover{background:var(--card2)}
+  .morepop svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+  .fig{min-height:84px}
+  .nav .pos{font-size:13px}
+  .modal{place-items:end center;padding:0}
+  .modal .box{border-radius:20px 20px 0 0;max-height:92vh;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+}
+@media(max-width:420px){.opps button .ava{width:52px;height:52px}.opps button small{font-size:11px}}
 </style>
 </head>
-<body data-board="walnut" data-pieces="cburnett">
+<body data-board="green" data-pieces="cburnett">
 <div class="band"><div class="wrap">
 <header class="top">
- <div>
-  <h1>Schach gegen Stockfish</h1>
-  <p class="lead">Klassisch oder Fischer Random gegen Stockfish. Figuren ziehen oder anklicken – auch vorab, während Stockfish denkt (Premove). Rochade: König auf den Turm. <kbd>?</kbd> zeigt die Tastenkürzel.</p>
- </div>
- <div class="row" style="margin:0"><button class="b p" id="newBtnTop" aria-label="Neue Partie starten">+ Neue Partie</button><button class="b" id="helpBtn" aria-label="Tastenkürzel anzeigen">Tasten <kbd>?</kbd></button></div>
+ <div class="brand"><span class="logo" aria-hidden="true"></span><div><h1>Schach</h1><p class="lead">Gegen Stockfish, Jakov und Sergey – klassisch oder Fischer Random. Ziehen, klicken, Premoves.</p></div></div>
+ <div class="row" style="margin:0"><button class="b p big" id="newBtnTop" aria-label="Neue Partie starten">Neue Partie</button><button class="b icon" id="helpBtn" aria-label="Hilfe und Tastenkürzel">?</button></div>
 </header>
 <div class="app">
  <section class="boardcol">
@@ -248,7 +328,7 @@ kbd{font:600 12px Inter,sans-serif;border:1px solid var(--line);border-bottom-wi
 
  <section class="side">
   <nav class="tabs" role="tablist" id="tabs" aria-label="Bereiche">
-   <button role="tab" data-t="game">Spiel</button><button role="tab" data-t="analysis">Analyse</button><button role="tab" data-t="coach">Coach</button><button role="tab" data-t="train">Training</button><button role="tab" data-t="open">Eröffnungen</button><button role="tab" data-t="arch">Archiv</button><button role="tab" data-t="stats">Statistik</button><button role="tab" data-t="set">Optionen</button>
+   <button role="tab" data-t="game">Spiel</button><button role="tab" data-t="analysis">Analyse</button><button role="tab" data-t="coach">Coach</button><button role="tab" data-t="train">Training</button><button role="tab" data-t="open">Eröffnungen</button><button role="tab" data-t="arch">Archiv</button><button role="tab" data-t="stats">Statistik</button><button role="tab" data-t="set">Optionen</button><button class="more" id="moreBtn" aria-haspopup="true" aria-expanded="false">Mehr</button>
   </nav>
 
   <div class="panel" id="tab-game">
@@ -264,30 +344,8 @@ kbd{font:600 12px Inter,sans-serif;border:1px solid var(--line);border-bottom-wi
     </div>
    </div>
 
-   <div class="sec" id="setupBox">
-    <div class="sec-h"><h2>Nächste Partie</h2><small>wirkt ab dem nächsten „Neue Partie“</small></div>
-    <div class="setup-grid">
-     <div class="field"><span class="l">Variante</span>
-      <div class="seg" id="modeSeg" role="group" aria-label="Variante"><button data-m="c">Klassisch</button><button data-m="960">Fischer Random</button></div></div>
-     <div class="field" id="posWrap"><label class="l" for="posIn">Startposition (0–959)</label>
-      <div class="row"><input type="number" id="posIn" min="0" max="959" inputmode="numeric" placeholder="zufällig"><button class="b" id="diceBtn">Zufall</button></div>
-      <p class="hint">Nr. 518 ist die normale Grundstellung.</p></div>
-     <div class="field"><span class="l">Deine Farbe</span>
-      <div class="seg" id="colorSeg" role="group" aria-label="Deine Farbe"><button data-c="w">Weiß</button><button data-c="b">Schwarz</button><button data-c="r">Zufall</button></div></div>
-     <div class="field" style="grid-column:1/-1"><span class="l">Gegner</span>
-      <div class="seg" id="oppSeg" role="group" aria-label="Gegner"><button data-o="sf">Stockfish</button><button data-o="jakov">Jakov · Elo 1600</button></div></div>
-     <div class="field" style="grid-column:1/-1"><span class="l">Bedenkzeit (Minuten + Sekunden pro Zug)</span>
-      <div class="seg" id="tcSeg" role="group" aria-label="Bedenkzeit"><button data-tc="0">Ohne</button><button data-tc="3+2">3+2</button><button data-tc="5+3">5+3</button><button data-tc="10+5">10+5</button><button data-tc="15+10">15+10</button></div></div>
-    </div>
-    <div class="setup-foot">
-     <p class="hint" id="botNote" style="margin:0"></p>
-     <div class="lvl" id="lvlWrap"><label class="l" for="lvl"><span>Stärke von Stockfish</span><b id="lvlTxt"></b></label>
-      <input type="range" id="lvl" min="1" max="8" step="1"></div>
-    </div>
-   </div>
-
    <div class="sec">
-    <div class="sec-h"><h2>Kommentator</h2><small>wählbar unter Optionen</small></div>
+    <div class="sec-h"><h2>Kommentator</h2><small>unter Optionen wählbar</small></div>
     <div class="gm" aria-live="polite"><div class="ava" id="gmAva" aria-hidden="true">GM</div><div style="flex:1"><b id="gmName">Der Großmeister</b><span class="who" id="gmNote"></span><div class="talk" id="talk"></div></div></div>
    </div>
 
@@ -310,9 +368,41 @@ kbd{font:600 12px Inter,sans-serif;border:1px solid var(--line);border-bottom-wi
 <div class="note"><details><summary>Quellen und Lizenzen</summary><p>Engine: <a href="https://stockfishchess.org">Stockfish</a> (GPL, stockfish.js 10). Figuren: cburnett, CC BY-SA 3.0. Eröffnungsnamen: ECO-Klassifikation aus der Datei „eco.pgn“ des Programms extract (Ewart Shaw, Franz Hemmer u. a.). Taktikaufgaben: aus Stockfish-Partien erzeugt und mit Stockfish geprüft. Alle Kommentatoren sind fiktiv.</p></details></div>
 </div></div>
 
+<div class="modal" id="newDlg" role="dialog" aria-modal="true" aria-labelledby="newDlgT"><div class="box newbox">
+ <div class="sec-h"><h2 id="newDlgT">Neue Partie</h2><button class="b icon" id="newClose" aria-label="Schließen">✕</button></div>
+   <div id="setupBox">
+    
+    <span class="l">Gegner</span>
+    <div class="opps" id="oppSeg" role="group" aria-label="Gegner">
+     <button data-o="sf"><span class="ava" data-av="sf"></span><b>Stockfish</b><small>Stärke 1–8 wählbar</small></button>
+     <button data-o="jakov"><span class="ava" data-av="jakov"></span><b>Jakov</b><small>Elo 1600 · freundlich</small></button>
+     <button data-o="sergey"><span class="ava" data-av="sergey"></span><b>Sergey</b><small>Elo 1700 · solide</small></button>
+    </div>
+    <div class="setup-grid">
+     <div class="field"><span class="l">Variante</span>
+      <div class="seg" id="modeSeg" role="group" aria-label="Variante"><button data-m="c">Klassisch</button><button data-m="960">Fischer Random</button></div></div>
+     <div class="field" id="posWrap"><label class="l" for="posIn">Startposition (0–959)</label>
+      <div class="row"><input type="number" id="posIn" min="0" max="959" inputmode="numeric" placeholder="zufällig"><button class="b" id="diceBtn">Zufall</button></div>
+      <p class="hint">Nr. 518 ist die normale Grundstellung.</p></div>
+     <div class="field"><span class="l">Deine Farbe</span>
+      <div class="seg" id="colorSeg" role="group" aria-label="Deine Farbe"><button data-c="w">Weiß</button><button data-c="b">Schwarz</button><button data-c="r">Zufall</button></div></div>
+          <div class="field" style="grid-column:1/-1"><span class="l">Bedenkzeit (Minuten + Sekunden pro Zug)</span>
+      <div class="seg" id="tcSeg" role="group" aria-label="Bedenkzeit"><button data-tc="0">Ohne</button><button data-tc="3+2">3+2</button><button data-tc="5+3">5+3</button><button data-tc="10+5">10+5</button><button data-tc="15+10">15+10</button></div></div>
+    </div>
+    <div class="setup-foot">
+     <p class="hint" id="botNote" style="margin:0"></p>
+     <div class="lvl" id="lvlWrap"><label class="l" for="lvl"><span>Stärke von Stockfish</span><b id="lvlTxt"></b></label>
+      <input type="range" id="lvl" min="1" max="8" step="1"></div>
+    </div>
+   </div>
+
+  <div class="row" style="margin:16px 0 0"><button class="b p big wide" id="startBtn">Spielen</button></div>
+</div></div>
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="box" id="modalBox"></div></div>
+<div class="morepop" id="morePop" role="menu"></div>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="js/avatars.js"></script>
 <script>window.SF_LOCAL="vendor/stockfish.js"</script>
 <script src="js/rules.js"></script>
 <script src="js/engine.js"></script>
