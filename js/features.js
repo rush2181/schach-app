@@ -17,7 +17,7 @@ const Arch={K:'chess.games',sel:new Set(),q:'',fr:'all',fm:'all',cmp:false,
   put(l){return LS.set(this.K,l)},
   rec(g){const R=g.report||gameReport(g);
     const notes={},marks=[];g.hist.forEach((h,i)=>{if(h.note)notes[i]=h.note;if(h.mark)marks.push(i)});
-    return {id:g.id,created:g.created,updated:Date.now(),mode:g.mode,n:g.n,me:g.imported?null:g.me,level:g.level,persona:g.persona,startFen:g.startFen,
+    return {id:g.id,created:g.created,updated:Date.now(),mode:g.mode,n:g.n,me:g.imported?null:g.me,level:g.level,bot:g.bot||null,persona:g.persona,startFen:g.startFen,
       moves:g.hist.slice(1).map(h=>uci(h.m)),result:g.result||'*',term:over&&G===g?over.t:(g.term||''),opening:g.opening?{eco:g.opening.eco,name:g.opening.name}:null,
       acc:R.acc,cnt:R.cnt,an:g.hist.map(h=>h.an?[h.an.cp,h.an.best||'',(h.an.pv||[]).slice(0,8).join(' ')]:0),cls:g.hist.map(h=>h.cls||''),
       notes,marks,white:g.white||null,black:g.black||null,imported:!!g.imported,event:g.event||null}},
@@ -25,7 +25,7 @@ const Arch={K:'chess.games',sel:new Set(),q:'',fr:'all',fm:'all',cmp:false,
     if(i>=0)l[i]=r;else l.unshift(r);if(l.length>300)l.length=300;this.put(l);if(store.tab==='arch')this.render()},400)},
   gameFrom(r,live){
     const P0=parseFEN(r.startFen);
-    const g={id:r.id,created:r.created,n:r.n,mode:r.mode,me:r.me||'w',level:r.level||4,persona:r.persona,start:P0,startFen:r.startFen,hist:[{P:P0,san:null,m:null}],
+    const g={id:r.id,created:r.created,n:r.n,mode:r.mode,me:r.me||'w',level:r.level||4,bot:r.bot||null,persona:r.persona,start:P0,startFen:r.startFen,hist:[{P:P0,san:null,m:null}],
       reps:{[key(P0)]:1},talk:[],result:r.result||'*',review:!live,white:r.white,black:r.black,imported:r.imported,event:r.event,term:r.term};
     let P=P0;for(const u of r.moves){const L=legal(P),m=L.find(x=>uci(x)===u);if(!m)break;const s=san(P,m,L);P=make(P,m);g.hist.push({P,san:s,m});g.reps[key(P)]=(g.reps[key(P)]||0)+1}
     g.hist.forEach((h,i)=>{const a=r.an&&r.an[i];if(a)h.an={cp:a[0],best:a[1]||null,pv:a[2]?a[2].split(' '):[]};if(r.cls&&r.cls[i])h.cls=r.cls[i];if(r.notes&&r.notes[i])h.note=r.notes[i];if(r.marks&&r.marks.includes(i))h.mark=true});
@@ -50,7 +50,7 @@ const Arch={K:'chess.games',sel:new Set(),q:'',fr:'all',fm:'all',cmp:false,
       '<select id="archFm" aria-label="Variante"><option value="all">Alle Varianten</option><option value="c">Klassisch</option><option value="960">Chess960</option></select></div>';
     if(!list.length)h+='<p class="empty">'+(all.length?'Keine Partie passt zum Filter.':'Noch keine Partien. Jede Partie gegen Stockfish wird hier automatisch gespeichert.')+'</p>';
     else h+='<div class="list">'+list.slice(0,80).map(r=>{const L=resLabel(r.result,r.me),meAcc=r.me&&r.acc?r.acc[r.me]:null;
-      const title=r.imported?(r.white||'?')+' – '+(r.black||'?'):'Du ('+(r.me==='w'?'Weiß':'Schwarz')+') gegen Stockfish · Stufe '+r.level;
+      const title=r.imported?(r.white||'?')+' – '+(r.black||'?'):'Du ('+(r.me==='w'?'Weiß':'Schwarz')+') gegen '+(r.bot?oppLabel(r):'Stockfish · Stufe '+r.level);
       return '<div class="item"><div class="row" style="margin:0;justify-content:space-between;flex-wrap:nowrap"><span class="t">'+esc(title)+'</span><input type="checkbox" data-cmp="'+esc(r.id)+'" aria-label="Zum Vergleich auswählen"'+(this.sel.has(r.id)?' checked':'')+'></div>'+
         '<div class="m2"><span class="badge" style="background:'+L.c+'">'+esc(L.t)+'</span> '+fmtDate(r.created)+' · '+(r.mode==='960'?'Chess960 Nr. '+r.n:esc(r.opening?r.opening.eco+' '+r.opening.name:'klassisch'))+' · '+Math.ceil(r.moves.length/2)+' Züge'+(meAcc!=null?' · Genauigkeit '+meAcc.toFixed(1).replace('.',',')+' %':'')+((r.marks||[]).length?' · ★ '+r.marks.length:'')+'</div>'+
         '<div class="row"><button class="b s" data-open="'+esc(r.id)+'">Ansehen</button>'+(r.result==='*'&&!r.imported?'<button class="b s" data-resume="'+esc(r.id)+'">Fortsetzen</button>':'')+'<button class="b s" data-pgn="'+esc(r.id)+'">PGN</button><button class="b s" data-del="'+esc(r.id)+'">Löschen</button></div></div>'}).join('')+'</div>'+(list.length>80?'<p class="empty">Die ersten 80 von '+list.length+' Treffern.</p>':'');
@@ -75,9 +75,9 @@ const Arch={K:'chess.games',sel:new Set(),q:'',fr:'all',fm:'all',cmp:false,
     return h},
   toPGN(r){
     const d=new Date(r.created),ds=d.getFullYear()+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0');
-    const W=r.imported?(r.white||'?'):(r.me==='w'?'Du':'Stockfish Stufe '+r.level),B=r.imported?(r.black||'?'):(r.me==='b'?'Du':'Stockfish Stufe '+r.level);
+    const W=r.imported?(r.white||'?'):(r.me==='w'?'Du':oppLabel(r)),B=r.imported?(r.black||'?'):(r.me==='b'?'Du':oppLabel(r));
     const std=fen(startPos(518));
-    let h='[Event "'+(r.event||'Partie gegen Stockfish').replace(/"/g,"'")+'"]\n[Site "Schach gegen Stockfish"]\n[Date "'+ds+'"]\n[Round "-"]\n[White "'+W.replace(/"/g,"'")+'"]\n[Black "'+B.replace(/"/g,"'")+'"]\n[Result "'+r.result+'"]\n';
+    let h='[Event "'+(r.event||'Partie gegen '+(r.bot?oppName(r):'Stockfish')).replace(/"/g,"'")+'"]\n[Site "Schach gegen Stockfish"]\n[Date "'+ds+'"]\n[Round "-"]\n[White "'+W.replace(/"/g,"'")+'"]\n[Black "'+B.replace(/"/g,"'")+'"]\n[Result "'+r.result+'"]\n';
     if(r.mode==='960')h+='[Variant "Chess960"]\n';
     if(r.startFen!==std)h+='[SetUp "1"]\n[FEN "'+(r.mode==='960'?r.startFen:fenStd(parseFEN(r.startFen)))+'"]\n';
     if(r.opening)h+='[ECO "'+r.opening.eco+'"]\n[Opening "'+r.opening.name.replace(/"/g,"'")+'"]\n';
@@ -152,7 +152,7 @@ const St={cache:{},
     const D=this.data(),fin=D.filter(r=>this.pts(r)!=null),s={games:D.length,finished:fin.length,win:0,draw:0,loss:0};
     fin.forEach(r=>{const p=this.pts(r);if(p===1)s.win++;else if(p===.5)s.draw++;else s.loss++});
     const grp=(f)=>{const m={};fin.forEach(r=>{const k=f(r);if(k==null)return;const e=m[k]||(m[k]={n:0,p:0,acc:[]});e.n++;e.p+=this.pts(r);if(r.acc&&r.acc[r.me]!=null)e.acc.push(r.acc[r.me])});return m};
-    s.byColor=grp(r=>r.me==='w'?'Weiß':'Schwarz');s.byMode=grp(r=>r.mode==='960'?'Chess960':'Klassisch');s.byLevel=grp(r=>'Stufe '+r.level);
+    s.byColor=grp(r=>r.me==='w'?'Weiß':'Schwarz');s.byMode=grp(r=>r.mode==='960'?'Chess960':'Klassisch');s.byLevel=grp(r=>r.bot?oppLabel(r):'Stufe '+r.level);
     s.byOpening=grp(r=>r.mode==='c'&&r.opening?r.opening.eco+' '+r.opening.name:null);
     const th={},ph={o:0,m:0,e:0};D.slice(0,60).forEach(r=>{const x=this.missed(r);for(const k in x.themes)th[k]=(th[k]||0)+x.themes[k];for(const k in ph)ph[k]+=x.phase[k]});
     s.missedThemes=th;s.errorPhase=ph;
@@ -180,7 +180,7 @@ const St={cache:{},
     h+='<div class="sheet"><h2>Hinweise für dich</h2><ul style="margin:0;padding-left:20px">'+this.insights(s).map(x=>'<li style="margin-bottom:4px">'+esc(x)+'</li>').join('')+'</ul></div>';
     h+='<div class="sheet"><h2>Genauigkeit im Verlauf</h2><div class="fig"><svg id="accSvg"></svg></div><p class="empty">Letzte '+s.accTrend.length+' analysierte Partien.</p>';
     h+='<h2>Taktik-Wertung im Verlauf</h2><div class="fig"><svg id="pzSvg"></svg></div></div>';
-    h+='<div class="sheet"><h2>Leistung</h2>'+tbl('Nach Farbe',s.byColor)+tbl('Nach Stockfish-Stufe',s.byLevel)+tbl('Nach Variante',s.byMode)+tbl('Nach Eröffnung',s.byOpening,8)+'<p class="empty">Partien hier haben keine Uhr – die Auswertung erfolgt daher nach Stockfish-Stufe statt nach Bedenkzeit.</p></div>';
+    h+='<div class="sheet"><h2>Leistung</h2>'+tbl('Nach Farbe',s.byColor)+tbl('Nach Gegner',s.byLevel)+tbl('Nach Variante',s.byMode)+tbl('Nach Eröffnung',s.byOpening,8)+'<p class="empty">Partien hier haben keine Uhr – die Auswertung erfolgt daher nach Stockfish-Stufe statt nach Bedenkzeit.</p></div>';
     const ph=s.errorPhase,pt=ph.o+ph.m+ph.e,mt=Object.entries(s.missedThemes).sort((a,b)=>b[1]-a[1]);
     h+='<div class="sheet"><h2>Schwächen</h2><h3>Fehler und Patzer nach Partiephase</h3>'+(pt?[['o','Eröffnung (bis Zug 10)'],['m','Mittelspiel'],['e','Endspiel']].map(([k,n])=>'<div style="margin-bottom:6px"><div class="row" style="margin:0;justify-content:space-between"><span>'+n+'</span><span class="num">'+ph[k]+'</span></div><div class="bar"><i style="width:'+ph[k]/pt*100+'%;background:var(--acc)"></i></div></div>').join(''):'<p class="empty">Noch keine Fehler erfasst.</p>');
     h+='<h3>Übersehene taktische Motive</h3>'+(mt.length?'<table><tbody>'+mt.map(([k,v])=>'<tr><td>'+esc(THEME[k]||k)+'</td><td class="num">'+v+'×</td></tr>').join('')+'</tbody></table>':'<p class="empty">Noch keine Daten – Motive werden aus den besten Zügen an deinen Fehlerstellen ermittelt.</p>');
@@ -352,7 +352,7 @@ $('openBody').addEventListener('input',e=>{if(e.target.id==='exQ'){Ex.q=e.target
 const Co={sample:undefined,msgs:[],busy:false,ctrl:null,
   connect(){if(!(window.claude&&claude.use)){this.sample=null;return}claude.use('sample').then(s=>{this.sample=s||null;if(store.tab==='coach')this.render()}).catch(()=>{this.sample=null;if(store.tab==='coach')this.render()})},
   pos(){return (lastBS&&lastBS.P)||cur()},
-  ctxInfo(){if(ctx==='game'&&!preview)return {kontext:G.review?'archivierte Partie':'laufende Partie gegen Stockfish',deineFarbe:G.review?null:(G.me==='w'?'Weiß':'Schwarz'),angezeigterHalbzug:view,zuegeBisher:G.hist.slice(1,view+1).map(h=>h.san).join(' ')};
+  ctxInfo(){if(ctx==='game'&&!preview)return {kontext:G.review?'archivierte Partie':'laufende Partie gegen '+oppLabel(),deineFarbe:G.review?null:(G.me==='w'?'Weiß':'Schwarz'),angezeigterHalbzug:view,zuegeBisher:G.hist.slice(1,view+1).map(h=>h.san).join(' ')};
     return {kontext:ctx==='puzzle'?'Taktikaufgabe (Lösung nicht verraten, nur Hinweise geben, außer der Nutzer bittet ausdrücklich darum)':ctx==='explore'?'Eröffnungs-Explorer':preview?'Variantenvorschau':'Repertoire-Training'}},
   async tPosition(){const P=this.pos(),L=legal(P),o=Book.raw?Book.at(P):null;
     return {fen:fenStd(P),amZug:P.turn==='w'?'Weiß':'Schwarz',imSchach:inCheck(P,P.turn),legaleZuege:L.map(m=>san(P,m,L)),material:{weiss:material(P.b,'w'),schwarz:material(P.b,'b')},eroeffnung:o?o.eco+' '+o.name:null,...this.ctxInfo()}},

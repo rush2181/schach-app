@@ -117,7 +117,7 @@ input[type=number]{width:96px}
 input[type=range]{width:100%;padding:0;border:0;background:none;accent-color:var(--acc)}
 input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--acc)}
 .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap}
-.seg button{flex:1;border:0;background:var(--bg);color:var(--ink);font:500 15px Inter,sans-serif;min-height:44px;cursor:pointer;padding:0 12px}
+.seg button{flex:1;border:0;background:var(--bg);color:var(--ink);font:500 15px Inter,sans-serif;min-height:44px;cursor:pointer;padding:0 8px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-bottom:12px}
 .moves{max-height:240px;overflow-y:auto;border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-variant-numeric:tabular-nums}
@@ -274,11 +274,14 @@ kbd{font:600 12px Inter,sans-serif;border:1px solid var(--line);border-bottom-wi
       <p class="hint">Nr. 518 ist die normale Grundstellung.</p></div>
      <div class="field"><span class="l">Deine Farbe</span>
       <div class="seg" id="colorSeg" role="group" aria-label="Deine Farbe"><button data-c="w">Weiß</button><button data-c="b">Schwarz</button><button data-c="r">Zufall</button></div></div>
+     <div class="field" style="grid-column:1/-1"><span class="l">Gegner</span>
+      <div class="seg" id="oppSeg" role="group" aria-label="Gegner"><button data-o="sf">Stockfish</button><button data-o="jakov">Jakov · Elo 1600</button></div></div>
      <div class="field" style="grid-column:1/-1"><span class="l">Bedenkzeit (Minuten + Sekunden pro Zug)</span>
       <div class="seg" id="tcSeg" role="group" aria-label="Bedenkzeit"><button data-tc="0">Ohne</button><button data-tc="3+2">3+2</button><button data-tc="5+3">5+3</button><button data-tc="10+5">10+5</button><button data-tc="15+10">15+10</button></div></div>
     </div>
     <div class="setup-foot">
-     <div class="lvl"><label class="l" for="lvl"><span>Stärke von Stockfish</span><b id="lvlTxt"></b></label>
+     <p class="hint" id="botNote" style="margin:0"></p>
+     <div class="lvl" id="lvlWrap"><label class="l" for="lvl"><span>Stärke von Stockfish</span><b id="lvlTxt"></b></label>
       <input type="range" id="lvl" min="1" max="8" step="1"></div>
     </div>
    </div>

@@ -3,8 +3,15 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const LEVELS=[{s:0,t:80,d:1,n:'Anfänger'},{s:3,t:150,d:3,n:'Gelegenheitsspieler'},{s:6,t:250,d:5,n:'Vereinsspieler'},{s:9,t:400,d:8,n:'Fortgeschritten'},{s:12,t:600,d:11,n:'Stark'},{s:15,t:900,d:14,n:'Experte'},{s:18,t:1400,d:18,n:'Meister'},{s:20,t:2500,d:30,n:'Maximal'}];
+// Benannte Bots: Stockfish mit begrenzter Stärke und menschlicher Bedenkzeit. Die Elo ist eine Schätzung, nicht gemessen.
+const BOTS={jakov:{name:'Jakov',elo:1600,lv:{s:5,t:600,d:7},think:[700,2600],
+  note:'Jakov spielt etwa auf Elo 1600 (Schätzung): solide Eröffnungen, übersieht aber taktische Details. Er nimmt sich wie ein Mensch etwas Bedenkzeit.',
+  hi:['Jakov setzt sich ans Brett: „Viel Glück – ich spiele fair, aber ich schenke nichts.“','Jakov nickt dir zu: „Na dann, zeig mal, was du kannst.“'],
+  win:['Jakov: „Gut gespielt – diesmal hast du mich erwischt!“'],loss:['Jakov: „Danke für die Partie! Revanche?“'],draw:['Jakov: „Remis – fair verteilt.“']}};
+const oppName=(g=G)=>g&&g.bot&&BOTS[g.bot]?BOTS[g.bot].name:'Stockfish';
+const oppLabel=(g=G)=>g&&g.bot&&BOTS[g.bot]?BOTS[g.bot].name+' (Elo '+BOTS[g.bot].elo+')':'Stockfish Stufe '+(g?g.level:'');
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){toast('Speichern im Browser nicht möglich');return false}}};
-const DEF={level:4,color:'w',mode:'c',persona:'gm',board:'walnut',pieces:'cburnett',sound:true,anim:true,coords:true,dots:true,evalbar:true,arrows:true,tab:'game',premove:true,tc:'0'};
+const DEF={level:4,color:'w',mode:'c',persona:'gm',board:'walnut',pieces:'cburnett',sound:true,anim:true,coords:true,dots:true,evalbar:true,arrows:true,tab:'game',premove:true,tc:'0',opp:'sf'};
 let store=Object.assign({},DEF,LS.get('fr960',{}));
 const save=()=>LS.set('fr960',store);
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2200)}
@@ -43,10 +50,11 @@ function newGame(){
   const P=startPos(n),tc=store.tc&&store.tc!=='0'?store.tc.split('+').map(Number):null;
   premove=null;userShapes=[];engWait=false;
   G={id:'g'+Date.now().toString(36)+Math.floor(Math.random()*1e4),created:Date.now(),n,mode:store.mode,me:c,level:store.level,persona:store.persona,start:P,startFen:fen(P),
-     hist:[{P,san:null,m:null}],reps:{[key(P)]:1},talk:[],result:'*',review:false,tc:tc?{base:tc[0]*60000,inc:tc[1]*1000,label:store.tc}:null,clock:tc?{w:tc[0]*60000,b:tc[0]*60000}:null,tickFrom:Date.now()};
+     hist:[{P,san:null,m:null}],reps:{[key(P)]:1},talk:[],result:'*',review:false,bot:store.opp==='jakov'?'jakov':null,tc:tc?{base:tc[0]*60000,inc:tc[1]*1000,label:store.tc}:null,clock:tc?{w:tc[0]*60000,b:tc[0]*60000}:null,tickFrom:Date.now()};
   view=0;preview=null;sel=-1;over=null;hintSq=-1;setEval(0);
   ctx='game';flipBoard(c==='b');
-  say(null,pick(G.mode==='c'?persona().startC:persona().start960).replace('#',n)+' '+pick(c==='w'?persona().youW:persona().youB));
+  say(null,pick(G.mode==='c'?persona().startC:persona().start960).replace('#',n)+' '+pick(c==='w'?persona().youW:persona().youB).replace(/Stockfish/g,oppName()));
+  if(G.bot)say(null,pick(BOTS[G.bot].hi));
   Eng.newGame();queueAnalysis();render();maybeEngine();
 }
 function flipBoard(v){flip=v}
@@ -59,13 +67,13 @@ function play(m,fromEngine){
   const atEnd=view===G.hist.length-2;if(atEnd||!fromEngine)view=endIdx();
   if(view===endIdx())animMove=m;
   if(!fromEngine)sel=-1;preview=null;checkOver();queueAnalysis();
-  if(over){G.result=over.r;Snd.play('end');say(s,pick(persona()[over.k]))}
+  if(over){G.result=over.r;Snd.play('end');say(s,pick(persona()[over.k]));if(G.bot)say(null,pick(BOTS[G.bot][over.k]))}
   Arch.autosave();render();maybeEngine();
 }
 function checkOver(){
   const P=cur(),L=legal(P);over=null;
   if(G.resigned){over={t:G.resigned,r:G.result,k:G.result==='1/2-1/2'?'draw':G.result===(G.me==='w'?'1-0':'0-1')?'win':'loss'};return}
-  if(!L.length){if(inCheck(P,P.turn)){const r=P.turn==='w'?'0-1':'1-0';over={t:G.review?'Schachmatt':(P.turn===G.me?'Schachmatt – Stockfish gewinnt':'Schachmatt – du gewinnst!'),r,k:P.turn===G.me?'loss':'win'}}else over={t:'Patt – Remis',r:'1/2-1/2',k:'draw'}}
+  if(!L.length){if(inCheck(P,P.turn)){const r=P.turn==='w'?'0-1':'1-0';over={t:G.review?'Schachmatt':(P.turn===G.me?'Schachmatt – '+oppName()+' gewinnt':'Schachmatt – du gewinnst!'),r,k:P.turn===G.me?'loss':'win'}}else over={t:'Patt – Remis',r:'1/2-1/2',k:'draw'}}
   else if(P.half>=100)over={t:'Remis durch 50-Züge-Regel',r:'1/2-1/2',k:'draw'};
   else if(G.reps[key(P)]>=3)over={t:'Remis durch dreifache Wiederholung',r:'1/2-1/2',k:'draw'};
   else if(insufficient(P.b))over={t:'Remis – ungenügendes Material',r:'1/2-1/2',k:'draw'};
@@ -80,17 +88,18 @@ function undo(){
 }
 function resign(){
   if(!G||G.review||over||G.hist.length<2)return;
-  Eng.cancel();G.result=G.me==='w'?'0-1':'1-0';G.resigned='Aufgegeben – Stockfish gewinnt';checkOver();
+  Eng.cancel();G.result=G.me==='w'?'0-1':'1-0';G.resigned='Aufgegeben – '+oppName()+' gewinnt';checkOver();
   say(null,pick(persona().loss));Snd.play('end');Arch.autosave();render();
 }
 let engWait=false;
 function maybeEngine(){
   if(!Eng.ready||over||Eng.thinking||engWait||!G||G.review||cur().turn===G.me)return;
-  let lv=LEVELS[G.level-1];const gid=G.id,ply=G.hist.length,t0=Date.now(),timed=G.clock&&ply>=3;
+  const B=G.bot&&BOTS[G.bot];let lv=B?B.lv:LEVELS[G.level-1];const gid=G.id,ply=G.hist.length,t0=Date.now(),timed=G.clock&&ply>=3;
   // mit Uhr: Stockfish teilt sich die Zeit ein
   if(timed)lv=Object.assign({},lv,{t:Math.max(40,Math.min(lv.t,Math.round(G.clock[cur().turn]/35+G.tc.inc*.5)))});
   // kurze Mindest-Denkzeit, damit Züge nicht „aus dem Nichts“ kommen und Premoves Sinn ergeben
-  const minD=timed&&G.clock[cur().turn]<15000?0:350;
+  let minD=timed&&G.clock[cur().turn]<15000?0:350;
+  if(B&&ply>2){const left=timed?G.clock[cur().turn]:1e9;minD=Math.min(B.think[0]+Math.random()*(B.think[1]-B.think[0]),left/40)}
   Eng.go(G.startFen,G.hist.slice(1).map(h=>uci(h.m)),lv,u=>{
     if(!G||G.id!==gid||G.hist.length!==ply){maybeEngine();return}
     engWait=true;
@@ -106,7 +115,7 @@ function flagFall(c){
   Eng.cancel();engWait=false;premove=null;G.clock[c]=0;const win=opp(c);
   const bare=cur().b.every(p=>!p||col(p)!==win||typ(p)==='k');
   G.result=bare?'1/2-1/2':win==='w'?'1-0':'0-1';
-  G.resigned=bare?'Zeit abgelaufen – Remis (zu wenig Material)':c===G.me?'Zeit abgelaufen – Stockfish gewinnt':'Stockfish hat die Zeit überschritten – du gewinnst!';
+  G.resigned=bare?'Zeit abgelaufen – Remis (zu wenig Material)':c===G.me?'Zeit abgelaufen – '+oppName()+' gewinnt':oppName()+' hat die Zeit überschritten – du gewinnst!';
   checkOver();Snd.play('end');say(null,pick(persona()[over.k]));Arch.autosave();render()}
 function renderClocks(){document.querySelectorAll('.pl .clk').forEach(el=>{const c=el.dataset.c,ms=clockLeft(c),run=!over&&!G.review&&G.hist.length>=3&&cur().turn===c;
   el.textContent=fmtClock(ms);el.classList.toggle('run',run);el.classList.toggle('low',ms<20000&&G.hist.length>=3)})}
@@ -122,7 +131,7 @@ function renderPlayers(){
   const strip=c=>{const o=opp(c);let caps='';
     for(const t of['q','r','b','n','p']){const k=Math.max(0,(s0[o][t]||0)-(s1[o][t]||0));for(let i=0;i<k;i++)caps+='<piece class="'+VAL[t]+' '+(o==='w'?'white':'black')+'">'+(store.pieces==='glyph'?{q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}[t]:'')+'</piece>'}
     const d=mat[c]-mat[o];
-    const nm=G.review?esc((c==='w'?G.white:G.black)||(c==='w'?'Weiß':'Schwarz')):c===G.me?'Du':'Stockfish <small>Stufe '+G.level+'</small>';
+    const nm=G.review?esc((c==='w'?G.white:G.black)||(c==='w'?'Weiß':'Schwarz')):c===G.me?'Du':G.bot?esc(BOTS[G.bot].name)+' <small>Elo '+BOTS[G.bot].elo+'</small>':'Stockfish <small>Stufe '+G.level+'</small>';
     return '<span class="nm">'+nm+'</span><span class="caps cg-wrap" aria-label="geschlagene Figuren">'+caps+(d>0?'<b>+'+d+'</b>':'')+'</span>'+(G.clock?'<span class="clk" data-c="'+c+'" role="timer" aria-label="Uhr '+(c==='w'?'Weiß':'Schwarz')+'"></span>':'')};
   top.innerHTML=strip(flip?'w':'b');bot.innerHTML=strip(flip?'b':'w');
   if(G.clock)renderClocks();
@@ -160,13 +169,13 @@ function comment(i){
   if(me&&c.hopeless&&k!=='blunder'){if(g.hopelessSaid)return;g.hopelessSaid=true;say(moveLabel(i)+' · '+fmtEval(h.an.cp),pick(['Hier ist nicht mehr viel zu retten. Kämpf trotzdem – auch Engines auf niedriger Stufe patzen.','Die Stellung ist verloren. Lerne aus der Analyse, was vorher schiefging.']));return}
   if(me){t=pick(P[map[k]]);
     if(k==='mistake'||k==='blunder'){const L=legal(pr.P),bm=L.find(x=>uci(x)===pr.an.best);if(bm)t+=' '+P.better.replace('%',san(pr.P,bm,L))}}
-  else{if(c.loss>=20)t=pick(P.sfBad);else if(i%3&&!h.m.castle&&!h.san.includes('+')&&!pr.P.b[h.m.to]&&!th.size)return;else t=pick(P.sfGood)}
+  else{if(c.loss>=20)t=pick(P.sfBad);else if(i%3&&!h.m.castle&&!h.san.includes('+')&&!pr.P.b[h.m.to]&&!th.size)return;else t=pick(P.sfGood);if(g.bot){const N=oppName(g);t=t.replace(/Stockfish/g,N).replace(/der Engine/g,'von '+N).replace(/[Dd]ie (Maschine|Engine)/g,N)}}
   if(h.m.castle&&k!=='blunder'&&k!=='mistake')t=pick(P.castle);
   else if(me&&i<10&&typ(pr.P.b[h.m.from])==='q'&&!['best','brilliant','book'].includes(k))t+=' '+P.earlyQ[0];
   const shown=[...th].filter(x=>THEME_LINE[x]&&x!=='mate');
   if(shown.length&&(store.persona==='tac'||k==='brilliant'||k==='best'))t=THEME_LINE[shown[0]]+' '+t;
   if(h.san.endsWith('+')&&k!=='blunder')t+=' Schach!';
-  say(moveLabel(i)+(me?'':' (Stockfish)')+' · '+fmtEval(h.an.cp)+(CLS[k].s?' · '+CLS[k].n:''),t.trim());
+  say(moveLabel(i)+(me?'':' ('+oppName()+')')+' · '+fmtEval(h.an.cp)+(CLS[k].s?' · '+CLS[k].n:''),t.trim());
 }
 function moveLabel(i){const pr=G.hist[i-1].P;return pr.full+(pr.turn==='w'?'. ':'… ')+G.hist[i].san}
 function say(mv,txt){if(!G)return;G.talk.unshift({mv,txt});G.talk=G.talk.slice(0,3);renderTalk()}
@@ -374,14 +383,14 @@ function renderGamePanel(){
   let st;
   if(!Eng.ready&&!G.review)st='Stockfish wird geladen…';
   else if(G.review)st=over?over.t:'Partie ansehen';
-  else if(over)st=over.t;else if(Eng.thinking||engWait)st='Stockfish denkt…'+(premove?' · Premove gesetzt':'');else st=P.turn===G.me?'Du bist am Zug':'…';
+  else if(over)st=over.t;else if(Eng.thinking||engWait)st=oppName()+' denkt…'+(premove?' · Premove gesetzt':'');else st=P.turn===G.me?'Du bist am Zug':'…';
   $('status').textContent=st;
   const parts=[];
   if(G.review)parts.push(G.white&&G.black?G.white+' – '+G.black:'Archivierte Partie');
   parts.push(G.mode==='c'?'klassisch':'Chess960 Nr. '+G.n+' ('+backRank(G.n).join('').toUpperCase()+')');
   if(G.opening)parts.push(G.opening.eco+' '+G.opening.name);
   if(!G.review&&!over&&inCheck(P,P.turn))parts.unshift('Schach!');
-  if(!G.review)parts.push('Stufe '+G.level+(G.tc?' · '+G.tc.label:''));
+  if(!G.review)parts.push((G.bot?oppLabel():'Stufe '+G.level)+(G.tc?' · '+G.tc.label:''));
   $('sub').textContent=parts.join(' · ');
   $('undoBtn').disabled=G.review||G.hist.length<2;$('resignBtn').disabled=G.review||!!over||G.hist.length<2;
   renderTalk();renderMoves();renderAnnot();
@@ -393,7 +402,7 @@ function summaryText(g,R){
   const resTxt=res==='1-0'?'Weiß gewann':res==='0-1'?'Schwarz gewann':res==='1/2-1/2'?'Die Partie endete remis':'Die Partie läuft noch';
   out.push(resTxt+(g.opening?' – gespielt wurde '+g.opening.name+' ('+g.opening.eco+')':g.mode==='960'?' – Chess960, Startposition Nr. '+g.n:'')+'.');
   const f=v=>v==null?'–':v.toFixed(1).replace('.',',')+' %';
-  if(me)out.push('Deine Genauigkeit: '+f(R.acc[me])+', Stockfish: '+f(R.acc[opp(me)])+'.');
+  if(me)out.push('Deine Genauigkeit: '+f(R.acc[me])+', '+oppName(g)+': '+f(R.acc[opp(me)])+'.');
   else out.push('Genauigkeit Weiß '+f(R.acc.w)+', Schwarz '+f(R.acc.b)+'.');
   const who=me||'w',c=R.cnt[who]||{},bad=(c.blunder||0)+(c.mistake||0);
   if(me){
@@ -414,7 +423,7 @@ function renderAnalysis(){
   const g=G,R=g.report||gameReport(g),n=g.hist.length-1,doneA=g.hist.filter(h=>h.an).length;
   if(n<1){el.innerHTML='<div class="sheet"><h2>Partieanalyse</h2><p class="empty">Spiele ein paar Züge – Stockfish analysiert jede Stellung automatisch mit. Archivierte und importierte Partien kannst du im Archiv öffnen.</p></div>';return}
   const f=v=>v==null?'–':v.toFixed(1).replace('.',',')+' %';
-  const me=g.review?'w':g.me,them=opp(me),lab=c=>g.review?(c==='w'?(g.white||'Weiß'):(g.black||'Schwarz')):(c===g.me?'Du':'Stockfish');
+  const me=g.review?'w':g.me,them=opp(me),lab=c=>g.review?(c==='w'?(g.white||'Weiß'):(g.black||'Schwarz')):(c===g.me?'Du':oppName(g));
   let h='<div class="sheet"><h2>Partieanalyse</h2>';
   if(doneA<g.hist.length)h+='<p class="sub">Stockfish analysiert … '+doneA+' von '+g.hist.length+' Stellungen</p><div class="bar" style="margin-bottom:12px"><i style="width:'+(doneA/g.hist.length*100)+'%;background:var(--acc)"></i></div>';
   h+='<div class="kpis"><div class="kpi"><b>'+f(R.acc[me])+'</b><span>Genauigkeit '+esc(lab(me))+' ('+(me==='w'?'Weiß':'Schwarz')+')</span></div><div class="kpi"><b>'+f(R.acc[them])+'</b><span>Genauigkeit '+esc(lab(them))+'</span></div></div>';
@@ -490,6 +499,8 @@ function showKeys(){modal('<h2>Tastenkürzel</h2><table><tbody>'+KEYS.map(k=>'<t
 
 /* ---------- Partie-Einstellungen ---------- */
 function syncControls(){
+  document.querySelectorAll('#oppSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.o===store.opp));
+  $('lvlWrap').style.display=store.opp==='jakov'?'none':'';$('botNote').textContent=store.opp==='jakov'?BOTS.jakov.note:'';
   $('lvl').value=store.level;$('lvlTxt').textContent=store.level+' · '+LEVELS[store.level-1].n;
   document.querySelectorAll('#modeSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===store.mode));
   $('posWrap').style.display=store.mode==='c'?'none':'';
@@ -500,6 +511,7 @@ function applyLook(){document.body.dataset.board=store.board;document.body.datas
   document.body.classList.toggle('nocoords',!store.coords);document.body.classList.toggle('nodots',!store.dots);document.body.classList.toggle('noeval',!store.evalbar)}
 $('lvl').addEventListener('input',e=>{store.level=+e.target.value;save();syncControls()});
 $('modeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.m===store.mode)return;store.mode=b.dataset.m;save();syncControls();if(G.review||G.hist.length<2){setCtx('game');newGame()}else toast('Gilt ab der nächsten Partie')});
+$('oppSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.o===store.opp)return;store.opp=b.dataset.o;save();syncControls();if(!G.review&&G.hist.length<2&&ctx==='game')newGame();else toast('Gilt ab der nächsten Partie')});
 $('tcSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.tc===store.tc)return;store.tc=b.dataset.tc;save();syncControls();if(!G.review&&G.hist.length<2&&ctx==='game')newGame();else toast('Gilt ab der nächsten Partie')});
 $('colorSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;store.color=b.dataset.c;save();syncControls()});
 $('newBtn').addEventListener('click',()=>{setCtx('game');newGame()});
